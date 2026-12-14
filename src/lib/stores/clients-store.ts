@@ -1,56 +1,60 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
-import type { Client } from "@/app/presentation/types/clients/types";
-import { useQuotationsStore } from "@/lib/stores/quotations-store";
-import { useScopesStore } from "@/lib/stores/scopes-store";
+"use client";
 
-export const CLIENTS_STORE_KEY = "projectly:clients";
-export const MAX_CLIENTS = 5;
+import { create } from 'zustand'
 
-type AddClientResult =
-  | { ok: true; client: Client }
-  | { ok: false; error: string };
+export const MAX_CLIENTS = 100
+import { apiFetch } from '@/lib/api/client'
+import { mapClient } from '@/lib/api/mappers'
+import type { Client } from '@/app/presentation/types/clients/types'
+
+type AddResult = { ok: true; client: Client } | { ok: false; error: string }
 
 interface ClientsState {
-  clients: Client[];
-  addClient: (input: Omit<Client, "id" | "createdAt">) => AddClientResult;
-  updateClient: (id: string, input: Omit<Client, "id" | "createdAt">) => void;
-  removeClient: (id: string) => void;
+  clients: Client[]
+  initialized: boolean
+  fetchClients: () => Promise<void>
+  addClient: (input: Omit<Client, 'id' | 'createdAt'>) => Promise<AddResult>
+  updateClient: (id: string, input: Omit<Client, 'id' | 'createdAt'>) => Promise<void>
+  removeClient: (id: string) => Promise<void>
 }
 
-export const useClientsStore = create<ClientsState>()(
-  persist(
-    (set, get) => ({
-      clients: [],
-      addClient: (input) => {
-        if (get().clients.length >= MAX_CLIENTS) {
-          return {
-            ok: false,
-            error: `Ya tienes ${MAX_CLIENTS} clientes. Elimina uno para poder crear otro.`,
-          };
-        }
-        const client: Client = {
-          ...input,
-          id: crypto.randomUUID(),
-          createdAt: new Date().toISOString(),
-        };
-        set((state) => ({ clients: [...state.clients, client] }));
-        return { ok: true, client };
-      },
-      updateClient: (id, input) =>
-        set((state) => ({
-          clients: state.clients.map((client) =>
-            client.id === id ? { ...client, ...input } : client
-          ),
-        })),
-      removeClient: (id) => {
-        set((state) => ({
-          clients: state.clients.filter((client) => client.id !== id),
-        }));
-        useQuotationsStore.getState().removeByClientId(id);
-        useScopesStore.getState().removeByClientId(id);
-      },
-    }),
-    { name: CLIENTS_STORE_KEY }
-  )
-);
+export const useClientsStore = create<ClientsState>()((set) => ({
+  clients: [],
+  initialized: false,
+
+  fetchClients: async () => {
+    const res = await apiFetch('/api/v1/clients')
+    if (!res.ok) return
+    const data = await res.json()
+    set({ clients: data.map(mapClient), initialized: true })
+  },
+
+  addClient: async (input) => {
+    const res = await apiFetch('/api/v1/clients', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+    const data = await res.json()
+    if (!res.ok) return { ok: false, error: data.errors?.[0] ?? 'Error al crear cliente' }
+    const client = mapClient(data)
+    set((state) => ({ clients: [...state.clients, client] }))
+    return { ok: true, client }
+  },
+
+  updateClient: async (id, input) => {
+    const res = await apiFetch(`/api/v1/clients/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    })
+    if (!res.ok) return
+    const data = await res.json()
+    const client = mapClient(data)
+    set((state) => ({ clients: state.clients.map((c) => (c.id === id ? client : c)) }))
+  },
+
+  removeClient: async (id) => {
+    const res = await apiFetch(`/api/v1/clients/${id}`, { method: 'DELETE' })
+    if (!res.ok) return
+    set((state) => ({ clients: state.clients.filter((c) => c.id !== id) }))
+  },
+}))

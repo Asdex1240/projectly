@@ -1,5 +1,6 @@
 "use client";
 
+import { parseDate } from "@/app/presentation/utils/format";
 import { forwardRef } from "react";
 import type { Client, ScopeDocument, ScopeTable } from "@/app/presentation/types/clients/types";
 
@@ -60,7 +61,7 @@ function ScopeTables({ tables, accent }: { tables?: ScopeTable[]; accent: string
 }
 
 function formatDate(iso: string) {
-  const d = new Date(iso);
+  const d = parseDate(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("es", { day: "2-digit", month: "long", year: "numeric" });
 }

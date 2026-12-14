@@ -128,8 +128,3 @@
     @apply font-sans;
   }
 }
-
-/* Vista previa reducida de un documento (Cotización/Alcance); usa zoom para que el alto haga reflow. */
-.preview-scale {
-  zoom: 0.6;
-}

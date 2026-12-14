@@ -1,11 +1,12 @@
 "use client";
 
+import { parseDate } from "@/app/presentation/utils/format";
 import { Fragment, forwardRef } from "react";
 import type { Client, QuotationDocument } from "@/app/presentation/types/clients/types";
 import { calculateQuotationTotals, formatCurrency } from "@/app/presentation/utils/clients/quotation-totals";
 
 function formatDate(iso: string) {
-  const d = new Date(iso);
+  const d = parseDate(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("es-MX", { day: "2-digit", month: "long", year: "numeric" });
 }

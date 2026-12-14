@@ -1,6 +1,8 @@
 "use client";
 
+import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,27 +12,48 @@ import { BrandFields } from "@/app/presentation/pages/shared/BrandFields";
 
 interface ProfileFormProps {
   profile: CompanyProfile;
-  onUpdate: (patch: Partial<CompanyProfile>) => void;
+  onUpdate: (profile: CompanyProfile) => Promise<boolean>;
 }
 
 export function ProfileForm({ profile, onUpdate }: ProfileFormProps) {
+  const [form, setForm] = useState<CompanyProfile>(profile);
+
+  useEffect(() => { setForm(profile) }, [profile]);
+
+  const patch = (p: Partial<CompanyProfile>) => setForm((f) => ({ ...f, ...p }));
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const ok = await onUpdate(form);
+    if (ok) {
+      toast.success("Perfil guardado");
+    } else {
+      toast.error("Error al guardar el perfil");
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-4 pb-6">
-      <div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-fit"
-          nativeButton={false}
-          render={<Link href="/clients" />}
-        >
-          <ArrowLeft />
-          Clientes
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4 pb-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-fit"
+            nativeButton={false}
+            render={<Link href="/clients" />}
+          >
+            <ArrowLeft />
+            Clientes
+          </Button>
+          <h1 className="text-lg font-semibold">Perfil</h1>
+          <p className="text-sm text-muted-foreground">
+            Estos datos se usan para precargar automáticamente cada nueva cotización y alcance.
+          </p>
+        </div>
+        <Button type="submit" className="shrink-0 mt-1">
+          Guardar
         </Button>
-        <h1 className="text-lg font-semibold">Perfil</h1>
-        <p className="text-sm text-muted-foreground">
-          Estos datos se usan para precargar automáticamente cada nueva cotización y alcance.
-        </p>
       </div>
 
       <div className="flex max-w-2xl flex-col gap-6">
@@ -39,10 +62,10 @@ export function ProfileForm({ profile, onUpdate }: ProfileFormProps) {
             Tu empresa
           </p>
           <BrandFields
-            name={profile.name}
-            logo={profile.logo}
-            brandColor={profile.brandColor}
-            onChange={onUpdate}
+            name={form.name}
+            logo={form.logo}
+            brandColor={form.brandColor}
+            onChange={patch}
           />
         </div>
 
@@ -55,8 +78,8 @@ export function ProfileForm({ profile, onUpdate }: ProfileFormProps) {
               <Label className="text-xs font-medium">Preparado por</Label>
               <Input
                 className="h-9 bg-background"
-                value={profile.preparedBy}
-                onChange={(e) => onUpdate({ preparedBy: e.target.value })}
+                value={form.preparedBy}
+                onChange={(e) => patch({ preparedBy: e.target.value })}
                 placeholder="Tu nombre"
               />
             </div>
@@ -64,14 +87,14 @@ export function ProfileForm({ profile, onUpdate }: ProfileFormProps) {
               <Label className="text-xs font-medium">Contacto (email / teléfono)</Label>
               <Input
                 className="h-9 bg-background"
-                value={profile.contact}
-                onChange={(e) => onUpdate({ contact: e.target.value })}
+                value={form.contact}
+                onChange={(e) => patch({ contact: e.target.value })}
                 placeholder="correo@ejemplo.com"
               />
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </form>
   );
 }

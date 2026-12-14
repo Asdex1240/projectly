@@ -1,9 +1,10 @@
 "use client";
 
 import { use } from "react";
-import { notFound } from "next/navigation";
 import { ScopeEditor } from "@/app/presentation/pages/clients/scope/ScopeEditor";
 import { useScopeEditorPage } from "@/app/presentation/hooks/clients/useScopeEditorPage";
+import { NotFoundMessage } from "@/app/presentation/pages/shared/NotFoundMessage";
+import { PageSkeleton } from "@/app/presentation/pages/shared/PageSkeleton";
 
 export default function ScopeEditorPage(props: PageProps<"/clients/[clientId]/scopes/[scopeId]">) {
   const { clientId, scopeId } = use(props.params);
@@ -20,8 +21,27 @@ export default function ScopeEditorPage(props: PageProps<"/clients/[clientId]/sc
     exportPdf,
   } = useScopeEditorPage(clientId, scopeId);
 
-  if (!hydrated) return null;
-  if (!client || !scope) notFound();
+  if (!hydrated) return <PageSkeleton rows={2} />;
+  if (!client) {
+    return (
+      <NotFoundMessage
+        title="Cliente no encontrado"
+        description="Puede que se haya eliminado o que el enlace sea incorrecto."
+        href="/clients"
+        linkLabel="Ver clientes"
+      />
+    );
+  }
+  if (!scope) {
+    return (
+      <NotFoundMessage
+        title="Alcance no encontrado"
+        description="Puede que se haya eliminado o que el enlace sea incorrecto."
+        href={`/clients/${clientId}`}
+        linkLabel="Volver al cliente"
+      />
+    );
+  }
 
   return (
     <ScopeEditor

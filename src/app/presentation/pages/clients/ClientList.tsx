@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Building2, Mail, Pencil, Phone, Plus, Trash2, User, Users } from "lucide-react";
+import { Plus, Trash2, Pencil, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +15,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { Client } from "@/app/presentation/types/clients/types";
-import { MAX_CLIENTS } from "@/lib/stores/clients-store";
+import { avatarColor, initials } from "@/app/presentation/utils/clients/avatar";
 
 interface ClientListProps {
   clients: Client[];
@@ -26,118 +25,120 @@ interface ClientListProps {
 }
 
 export function ClientList({ clients, onCreate, onEdit, onDelete }: ClientListProps) {
-  const atLimit = clients.length >= MAX_CLIENTS;
-
   return (
-    <div className="flex flex-col gap-4 pb-6">
+    <div className="flex flex-col gap-6 pb-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold">Clientes</h1>
           <p className="text-sm text-muted-foreground">
-            {clients.length} de {MAX_CLIENTS} clientes
+            {clients.length === 0
+              ? "Sin clientes aún"
+              : `${clients.length} cliente${clients.length !== 1 ? "s" : ""}`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" nativeButton={false} render={<Link href="/profile" />}>
-            <User />
-            Perfil
-          </Button>
-          <Button onClick={onCreate} disabled={atLimit}>
-            <Plus />
-            Nuevo cliente
-          </Button>
-        </div>
+        <Button onClick={onCreate}>
+          <Plus />
+          Nuevo cliente
+        </Button>
       </div>
 
-      {atLimit && (
-        <p className="text-sm text-muted-foreground">
-          Ya tienes {MAX_CLIENTS} clientes. Elimina uno para poder crear otro.
-        </p>
-      )}
-
       {clients.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
-            <Users className="size-8" />
-            <p className="text-sm">Aún no tienes clientes.</p>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center text-muted-foreground">
+          <div className="flex size-12 items-center justify-center rounded-full bg-muted">
+            <Users className="size-5" />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-foreground">Sin clientes</p>
+            <p className="text-sm">Crea tu primer cliente para empezar.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={onCreate}>
+            Crear cliente
+          </Button>
+        </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {clients.map((client) => (
-            <Card key={client.id}>
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-2">
+        <div className="rounded-lg border overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center gap-4 border-b bg-muted/50 px-4 py-2.5">
+            <div className="flex-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Nombre
+            </div>
+            <div className="hidden w-44 text-xs font-medium uppercase tracking-wide text-muted-foreground sm:block">
+              Empresa
+            </div>
+            <div className="hidden w-52 text-xs font-medium uppercase tracking-wide text-muted-foreground md:block">
+              Contacto
+            </div>
+            <div className="w-16" />
+          </div>
+
+          {/* Rows */}
+          <div className="divide-y">
+            {clients.map((client) => (
+              <div
+                key={client.id}
+                className="group flex items-center gap-4 px-4 py-3 hover:bg-muted/30 transition-colors"
+              >
+                <div className="flex flex-1 items-center gap-3 min-w-0">
+                  <div
+                    className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${avatarColor(client.name)}`}
+                  >
+                    {initials(client.name)}
+                  </div>
                   <Link
                     href={`/clients/${client.id}`}
-                    className="font-medium hover:underline"
+                    className="truncate text-sm font-medium hover:underline"
                   >
                     {client.name}
                   </Link>
-                  <div className="flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => onEdit(client)}
+                </div>
+
+                <div className="hidden w-44 truncate text-sm text-muted-foreground sm:block">
+                  {client.company || <span className="text-muted-foreground/50">—</span>}
+                </div>
+
+                <div className="hidden w-52 truncate text-sm text-muted-foreground md:block">
+                  {client.email || client.phone || <span className="text-muted-foreground/50">—</span>}
+                </div>
+
+                <div className="flex w-16 shrink-0 justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                  <Button variant="ghost" size="icon-sm" onClick={() => onEdit(client)}>
+                    <Pencil />
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-destructive"
+                        />
+                      }
                     >
-                      <Pencil />
-                    </Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-muted-foreground hover:text-destructive"
-                          />
-                        }
-                      >
-                        <Trash2 />
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Eliminar cliente</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Se eliminará &quot;{client.name}&quot; junto con todas sus
-                            cotizaciones y alcances. Esta acción no se puede deshacer.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            variant="destructive"
-                            onClick={() => onDelete(client)}
-                          >
-                            Eliminar
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
+                      <Trash2 />
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Eliminar cliente</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Se eliminará &quot;{client.name}&quot; junto con todas sus cotizaciones y
+                          alcances. Esta acción no se puede deshacer.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                          variant="destructive"
+                          onClick={() => onDelete(client)}
+                        >
+                          Eliminar
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
-                <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  {client.company && (
-                    <span className="flex items-center gap-1.5">
-                      <Building2 className="size-3.5" />
-                      {client.company}
-                    </span>
-                  )}
-                  {client.email && (
-                    <span className="flex items-center gap-1.5">
-                      <Mail className="size-3.5" />
-                      {client.email}
-                    </span>
-                  )}
-                  {client.phone && (
-                    <span className="flex items-center gap-1.5">
-                      <Phone className="size-3.5" />
-                      {client.phone}
-                    </span>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -1,76 +1,101 @@
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+const PAGE_WIDTH = 794;
+const PAGE_HEIGHT = 1123;
+const PAGE_MARGIN = 60;
+const SCALE = 2;
+const A4_MM = { width: 210, height: 297 };
+
+// Bloques que no deben quedar partidos entre dos páginas.
+const UNBREAKABLE = "tr, li, p, h1, h2, .phase, .price-item, .doc-total, .price-total, .totals, img";
+// Espacio que un título debe tener debajo para no quedar solo al final de la página.
+const HEADING_KEEP = 60;
+
+interface Block {
+  top: number;
+  bottom: number;
+}
+
+function measureBlocks(node: HTMLElement): Block[] {
+  const origin = node.getBoundingClientRect().top;
+  return Array.from(node.querySelectorAll<HTMLElement>(UNBREAKABLE), (element) => {
+    const rect = element.getBoundingClientRect();
+    const keep = element.tagName === "H2" ? HEADING_KEEP : 0;
+    return { top: rect.top - origin, bottom: rect.bottom - origin + keep };
+  });
+}
+
+function contentBottom(node: HTMLElement): number {
+  const origin = node.getBoundingClientRect().top;
+  const bottoms = Array.from(node.children)
+    .filter((child) => child.tagName !== "STYLE")
+    .map((child) => child.getBoundingClientRect().bottom - origin);
+  return Math.ceil(Math.max(0, ...bottoms));
+}
+
+function paginate(blocks: Block[], total: number) {
+  const pages: { start: number; end: number; offset: number }[] = [];
+  let start = 0;
+
+  while (start < total) {
+    // La primera página ya trae el margen superior en el padding del documento.
+    const offset = pages.length === 0 ? 0 : PAGE_MARGIN;
+    const limit = start + PAGE_HEIGHT - offset - PAGE_MARGIN;
+    let end = Math.min(limit, total);
+
+    if (end < total) {
+      let cut = end;
+      let moved = true;
+      while (moved) {
+        moved = false;
+        for (const block of blocks) {
+          if (block.top < cut && block.bottom > cut && block.top > start) {
+            cut = block.top;
+            moved = true;
+          }
+        }
+      }
+      // Un bloque más alto que la página se corta de todos modos.
+      if (cut - start > PAGE_HEIGHT / 3) end = Math.floor(cut);
+    }
+
+    pages.push({ start, end, offset });
+    start = end;
+  }
+
+  return pages;
 }
 
 /**
- * Exporta un documento (Cotización o Alcance) a PDF abriendo una ventana aislada
- * (sin los estilos de la app) y lanzando el diálogo de impresión del navegador.
- * Genera un PDF vectorial, con texto seleccionable y saltos de página correctos.
- *
- * Se hace así a propósito: las librerías tipo html2canvas no soportan las
- * funciones de color modernas (`oklch`, `lab`) que usa Tailwind v4.
- *
- * @returns `false` si el navegador bloqueó la ventana emergente.
+ * Genera y descarga el PDF de un documento (Cotización o Alcance) sin abrir ventanas.
+ * Cada página es una imagen, así que el texto del PDF no es seleccionable.
+ * Se usa html2canvas-pro porque soporta los colores `oklch` de Tailwind v4.
  */
-export function exportDocumentToPdf(node: HTMLElement, title: string): boolean {
-  const win = window.open("", "_blank", "width=900,height=1200");
-  if (!win) return false;
+export async function downloadDocumentPdf(node: HTMLElement, title: string): Promise<void> {
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+    import("html2canvas-pro"),
+    import("jspdf"),
+  ]);
 
-  const doc = `<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8" />
-<title>${escapeHtml(title)}</title>
-<style>
-  @page { size: A4; margin: 0; }
-  html, body { margin: 0; padding: 0; background: #ffffff; }
-  * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-  .pdf-page { width: 100%; border-collapse: collapse; }
-  .pdf-page > thead td,
-  .pdf-page > tfoot td { border: 0; padding: 0; }
-  .pdf-spacer { height: 16mm; }
-  .pdf-body { padding: 0 14mm; vertical-align: top; }
-  .doc-preview {
-    width: auto !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-  }
-  .doc-preview .doc-section,
-  .doc-preview .phase,
-  .doc-preview .price-item,
-  .doc-preview .item-row,
-  .doc-preview .doc-total,
-  .doc-preview .price-total { break-inside: avoid; }
-  .doc-preview h2.doc-h2 { break-after: avoid; }
-</style>
-</head>
-<body>
-<table class="pdf-page">
-  <thead><tr><td><div class="pdf-spacer"></div></td></tr></thead>
-  <tfoot><tr><td><div class="pdf-spacer"></div></td></tr></tfoot>
-  <tbody><tr><td class="pdf-body">
-${node.outerHTML}
-  </td></tr></tbody>
-</table>
-<script>
-  window.addEventListener('load', function () {
-    setTimeout(function () { window.focus(); window.print(); }, 350);
+  const pages = paginate(measureBlocks(node), contentBottom(node));
+  const canvas = await html2canvas(node, { scale: SCALE, backgroundColor: "#ffffff", useCORS: true });
+
+  const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  pdf.setProperties({ title });
+
+  pages.forEach(({ start, end, offset }, index) => {
+    const page = document.createElement("canvas");
+    page.width = PAGE_WIDTH * SCALE;
+    page.height = PAGE_HEIGHT * SCALE;
+    const context = page.getContext("2d");
+    if (!context) throw new Error("canvas no disponible");
+
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, page.width, page.height);
+    const height = (end - start) * SCALE;
+    context.drawImage(canvas, 0, start * SCALE, page.width, height, 0, offset * SCALE, page.width, height);
+
+    if (index > 0) pdf.addPage();
+    pdf.addImage(page.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, A4_MM.width, A4_MM.height);
   });
-  window.addEventListener('afterprint', function () { window.close(); });
-</script>
-</body>
-</html>`;
 
-  win.document.open();
-  win.document.write(doc);
-  win.document.close();
-  return true;
+  await pdf.save(`${title.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`, { returnPromise: true });
 }

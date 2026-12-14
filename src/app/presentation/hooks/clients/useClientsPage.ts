@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useClientsStore } from "@/lib/stores/clients-store";
 import type { Client } from "@/app/presentation/types/clients/types";
@@ -8,6 +8,8 @@ import type { ClientFormValues } from "@/app/presentation/pages/clients/ClientMo
 
 export function useClientsPage() {
   const clients = useClientsStore((state) => state.clients);
+  const initialized = useClientsStore((state) => state.initialized);
+  const fetchClients = useClientsStore((state) => state.fetchClients);
   const addClient = useClientsStore((state) => state.addClient);
   const updateClient = useClientsStore((state) => state.updateClient);
   const removeClient = useClientsStore((state) => state.removeClient);
@@ -15,19 +17,13 @@ export function useClientsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
 
-  const openCreateModal = () => {
-    setEditingClient(null);
-    setModalOpen(true);
-  };
+  useEffect(() => { fetchClients() }, [fetchClients]);
 
-  const openEditModal = (client: Client) => {
-    setEditingClient(client);
-    setModalOpen(true);
-  };
-
+  const openCreateModal = () => { setEditingClient(null); setModalOpen(true) };
+  const openEditModal = (client: Client) => { setEditingClient(client); setModalOpen(true) };
   const closeModal = () => setModalOpen(false);
 
-  const handleSubmit = (values: ClientFormValues) => {
+  const handleSubmit = async (values: ClientFormValues) => {
     const input = {
       name: values.name.trim(),
       company: values.company.trim() || undefined,
@@ -36,24 +32,22 @@ export function useClientsPage() {
     };
 
     if (editingClient) {
-      updateClient(editingClient.id, input);
+      await updateClient(editingClient.id, input);
     } else {
-      const result = addClient(input);
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
-      }
+      const result = await addClient(input);
+      if (!result.ok) { toast.error(result.error); return }
     }
     setModalOpen(false);
   };
 
-  const handleDelete = (client: Client) => {
-    removeClient(client.id);
+  const handleDelete = async (client: Client) => {
+    await removeClient(client.id);
     toast.success(`Cliente "${client.name}" eliminado`);
   };
 
   return {
     clients,
+    hydrated: initialized,
     modalOpen,
     editingClient,
     openCreateModal,

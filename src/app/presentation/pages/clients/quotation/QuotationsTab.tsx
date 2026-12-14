@@ -1,24 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, Plus, Trash2 } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { DeleteDocumentButton } from "@/app/presentation/pages/shared/DeleteDocumentButton";
 import { ImportJsonDialog } from "@/app/presentation/pages/shared/ImportJsonDialog";
-import { QUOTATION_JSON_EXAMPLE, QUOTATION_JSON_GUIDE } from "@/app/presentation/utils/clients/document-import-guides";
+import {
+  QUOTATION_JSON_EXAMPLE,
+  QUOTATION_JSON_GUIDE,
+} from "@/app/presentation/utils/clients/document-import-guides";
 import type { QuotationDocument } from "@/app/presentation/types/clients/types";
-import { calculateQuotationTotals, formatCurrency } from "@/app/presentation/utils/clients/quotation-totals";
+import {
+  calculateQuotationTotals,
+  formatCurrency,
+} from "@/app/presentation/utils/clients/quotation-totals";
+import { fmtDate, todayIso } from "@/app/presentation/utils/format";
 
 interface QuotationsTabProps {
   clientId: string;
@@ -28,9 +25,15 @@ interface QuotationsTabProps {
   onDelete: (id: string) => void;
 }
 
-export function QuotationsTab({ clientId, quotations, onCreate, onImport, onDelete }: QuotationsTabProps) {
+export function QuotationsTab({
+  clientId,
+  quotations,
+  onCreate,
+  onImport,
+  onDelete,
+}: QuotationsTabProps) {
   return (
-    <div className="flex flex-col gap-4 pt-4">
+    <div className="flex flex-col gap-4">
       <div className="flex justify-end gap-2">
         <ImportJsonDialog
           title="Generar cotización desde JSON"
@@ -45,67 +48,80 @@ export function QuotationsTab({ clientId, quotations, onCreate, onImport, onDele
       </div>
 
       {quotations.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
-            <FileText className="size-8" />
-            <p className="text-sm">Este cliente aún no tiene cotizaciones.</p>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-14 text-center text-muted-foreground">
+          <FileText className="size-8" />
+          <p className="text-sm">Este cliente aún no tiene cotizaciones.</p>
+          <Button variant="outline" size="sm" onClick={onCreate}>
+            Crear la primera
+          </Button>
+        </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {quotations.map((quotation) => {
-            const { total } = calculateQuotationTotals(quotation.items, quotation.taxRate);
-            return (
-              <Card key={quotation.id}>
-                <CardContent className="flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-2">
+        <div className="rounded-lg border overflow-hidden">
+          <div className="flex items-center gap-4 border-b bg-muted/50 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <div className="flex-1">Número</div>
+            <div className="hidden w-32 md:block">Fecha</div>
+            <div className="hidden w-32 md:block">Válida hasta</div>
+            <div className="hidden w-24 sm:block">Estado</div>
+            <div className="w-32 text-right">Total</div>
+            <div className="w-8" />
+          </div>
+
+          <div className="divide-y">
+            {quotations.map((quotation) => {
+              const { total } = calculateQuotationTotals(
+                quotation.items,
+                quotation.taxRate
+              );
+              const expired = !!quotation.validUntil && quotation.validUntil < todayIso();
+              const concepts = quotation.items.length;
+              return (
+                <div
+                  key={quotation.id}
+                  className="relative flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40"
+                >
+                  <div className="flex-1 min-w-0">
                     <Link
                       href={`/clients/${clientId}/quotations/${quotation.id}`}
-                      className="font-medium hover:underline"
+                      className="text-sm font-medium after:absolute after:inset-0"
                     >
                       {quotation.number}
                     </Link>
-                    <AlertDialog>
-                      <AlertDialogTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-muted-foreground hover:text-destructive"
-                          />
-                        }
-                      >
-                        <Trash2 />
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Eliminar cotización</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Esta acción no se puede deshacer.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            variant="destructive"
-                            onClick={() => onDelete(quotation.id)}
-                          >
-                            Eliminar
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    <p>Fecha: {quotation.date}</p>
-                    <p className="font-medium text-foreground">
-                      {formatCurrency(total, quotation.currency)}
+                    <p className="text-xs text-muted-foreground">
+                      {concepts === 0
+                        ? "Sin conceptos"
+                        : `${concepts} concepto${concepts !== 1 ? "s" : ""}`}
                     </p>
                   </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+
+                  <div className="hidden w-32 text-sm text-muted-foreground md:block">
+                    {fmtDate(quotation.date)}
+                  </div>
+
+                  <div className="hidden w-32 text-sm text-muted-foreground md:block">
+                    {fmtDate(quotation.validUntil)}
+                  </div>
+
+                  <div className="hidden w-24 sm:block">
+                    <Badge variant={expired ? "destructive" : "secondary"}>
+                      {expired ? "Vencida" : "Vigente"}
+                    </Badge>
+                  </div>
+
+                  <div className="w-32 text-right text-sm font-medium tabular-nums">
+                    {formatCurrency(total, quotation.currency)}
+                  </div>
+
+                  <div className="flex w-8 shrink-0 justify-end">
+                    <DeleteDocumentButton
+                      title="Eliminar cotización"
+                      label={`Eliminar ${quotation.number}`}
+                      onConfirm={() => onDelete(quotation.id)}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

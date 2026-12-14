@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { AppShell } from "@/app/presentation/pages/shared/AppShell";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -22,10 +23,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <main className="flex-1 px-4 pt-6">{children}</main>
+      <body>
+        <AppShell>{children}</AppShell>
         <Toaster />
       </body>
     </html>

@@ -1,23 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { FileStack, Plus, Trash2 } from "lucide-react";
+import { FileStack, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { DeleteDocumentButton } from "@/app/presentation/pages/shared/DeleteDocumentButton";
 import { ImportJsonDialog } from "@/app/presentation/pages/shared/ImportJsonDialog";
-import { SCOPE_JSON_EXAMPLE, SCOPE_JSON_GUIDE } from "@/app/presentation/utils/clients/document-import-guides";
+import {
+  SCOPE_JSON_EXAMPLE,
+  SCOPE_JSON_GUIDE,
+} from "@/app/presentation/utils/clients/document-import-guides";
 import type { ScopeDocument } from "@/app/presentation/types/clients/types";
+import { fmtDate } from "@/app/presentation/utils/format";
+import { formatCurrency } from "@/app/presentation/utils/clients/quotation-totals";
 
 interface ScopesTabProps {
   clientId: string;
@@ -29,7 +23,7 @@ interface ScopesTabProps {
 
 export function ScopesTab({ clientId, scopes, onCreate, onImport, onDelete }: ScopesTabProps) {
   return (
-    <div className="flex flex-col gap-4 pt-4">
+    <div className="flex flex-col gap-4">
       <div className="flex justify-end gap-2">
         <ImportJsonDialog
           title="Generar alcance desde JSON"
@@ -44,59 +38,63 @@ export function ScopesTab({ clientId, scopes, onCreate, onImport, onDelete }: Sc
       </div>
 
       {scopes.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
-            <FileStack className="size-8" />
-            <p className="text-sm">Este cliente aún no tiene alcances.</p>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-14 text-center text-muted-foreground">
+          <FileStack className="size-8" />
+          <p className="text-sm">Este cliente aún no tiene alcances.</p>
+          <Button variant="outline" size="sm" onClick={onCreate}>
+            Crear el primero
+          </Button>
+        </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {scopes.map((scope) => (
-            <Card key={scope.id}>
-              <CardContent className="flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-2">
+        <div className="rounded-lg border overflow-hidden">
+          <div className="flex items-center gap-4 border-b bg-muted/50 px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <div className="flex-1">Título</div>
+            <div className="hidden w-32 md:block">Fecha</div>
+            <div className="hidden w-24 sm:block">Versión</div>
+            <div className="w-32 text-right">Total</div>
+            <div className="w-8" />
+          </div>
+
+          <div className="divide-y">
+            {scopes.map((scope) => (
+              <div
+                key={scope.id}
+                className="relative flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40"
+              >
+                <div className="flex-1 min-w-0">
                   <Link
                     href={`/clients/${clientId}/scopes/${scope.id}`}
-                    className="font-medium hover:underline"
+                    className="text-sm font-medium after:absolute after:inset-0"
                   >
-                    {scope.docTitle}
+                    {scope.docTitle || "Sin título"}
                   </Link>
-                  <AlertDialog>
-                    <AlertDialogTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-muted-foreground hover:text-destructive"
-                        />
-                      }
-                    >
-                      <Trash2 />
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Eliminar alcance</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Esta acción no se puede deshacer.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction
-                          variant="destructive"
-                          onClick={() => onDelete(scope.id)}
-                        >
-                          Eliminar
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  <p className="text-xs text-muted-foreground">{scope.currency}</p>
                 </div>
-                <p className="text-sm text-muted-foreground">Versión {scope.version || "1.0"}</p>
-              </CardContent>
-            </Card>
-          ))}
+
+                <div className="hidden w-32 text-sm text-muted-foreground md:block">
+                  {fmtDate(scope.date)}
+                </div>
+
+                <div className="hidden w-24 text-sm text-muted-foreground sm:block">
+                  {scope.version ? `v${scope.version}` : "—"}
+                </div>
+
+                <div className="w-32 text-right text-sm font-medium tabular-nums">
+                  {scope.quoteTotal != null
+                    ? formatCurrency(scope.quoteTotal, scope.currency)
+                    : "—"}
+                </div>
+
+                <div className="flex w-8 shrink-0 justify-end">
+                  <DeleteDocumentButton
+                    title="Eliminar alcance"
+                    label={`Eliminar ${scope.docTitle || "alcance"}`}
+                    onConfirm={() => onDelete(scope.id)}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

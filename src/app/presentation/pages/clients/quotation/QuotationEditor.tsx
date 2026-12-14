@@ -1,8 +1,10 @@
 "use client";
 
+import { ExportPdfDialog } from "@/app/presentation/pages/shared/ExportPdfDialog";
+import { ScaledPreview } from "@/app/presentation/pages/shared/ScaledPreview";
 import type { RefObject } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,7 +24,7 @@ interface QuotationEditorProps {
   pdfRef: RefObject<HTMLDivElement | null>;
   onUpdateFields: (patch: Partial<QuotationDocument>) => void;
   onUpdateItems: (items: QuotationItem[]) => void;
-  onExport: () => void;
+  onExport: () => Promise<void>;
 }
 
 export function QuotationEditor({
@@ -35,7 +37,7 @@ export function QuotationEditor({
 }: QuotationEditorProps) {
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b bg-background/95 px-4 py-2.5 backdrop-blur">
+      <header className="sticky top-14 lg:top-0 z-20 -mx-4 flex items-center gap-3 border-b bg-background/95 px-4 py-2.5 backdrop-blur">
         <Button
           variant="ghost"
           size="sm"
@@ -47,10 +49,9 @@ export function QuotationEditor({
         </Button>
         <span className="font-medium">{quotation.number}</span>
         <div className="ml-auto flex items-center gap-2">
-          <Button size="sm" onClick={onExport}>
-            <Download />
-            Exportar PDF
-          </Button>
+          <ExportPdfDialog onDownload={onExport}>
+            <QuotationPreview client={client} quotation={quotation} />
+          </ExportPdfDialog>
         </div>
       </header>
 
@@ -65,30 +66,28 @@ export function QuotationEditor({
         </div>
 
         <div className="hidden bg-muted/40 lg:block">
-          <div className="sticky top-16 max-h-[calc(100vh-4rem)] overflow-auto rounded-lg p-6">
+          <div className="sticky top-28 lg:top-16 max-h-[calc(100vh-7rem)] lg:max-h-[calc(100vh-4rem)] overflow-auto rounded-lg p-6">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">Vista previa</span>
               <Dialog>
                 <DialogTrigger render={<Button variant="ghost" size="sm" />}>
                   Ver a tamaño real
                 </DialogTrigger>
-                <DialogContent className="max-h-[92vh] max-w-[900px] overflow-auto p-0">
+                <DialogContent className="max-h-[92vh] grid-cols-[minmax(0,1fr)] overflow-auto p-0 sm:max-w-[890px]">
                   <DialogHeader className="sr-only">
                     <DialogTitle>Vista previa a tamaño real</DialogTitle>
                   </DialogHeader>
-                  <div className="flex justify-center bg-muted p-6">
-                    <div className="shadow-lg">
+                  <div className="bg-muted p-4 sm:p-12">
+                    <ScaledPreview>
                       <QuotationPreview client={client} quotation={quotation} />
-                    </div>
+                    </ScaledPreview>
                   </div>
                 </DialogContent>
               </Dialog>
             </div>
-            <div className="mx-auto w-fit">
-              <div className="preview-scale overflow-hidden rounded-md shadow-lg">
-                <QuotationPreview client={client} quotation={quotation} />
-              </div>
-            </div>
+            <ScaledPreview>
+              <QuotationPreview client={client} quotation={quotation} />
+            </ScaledPreview>
           </div>
         </div>
       </div>
