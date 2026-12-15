@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
-const PUBLIC_PATHS = ['/login']
+// '/share/' lo abren clientes sin cuenta.
+const PUBLIC_PATHS = ['/login', '/share/']
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

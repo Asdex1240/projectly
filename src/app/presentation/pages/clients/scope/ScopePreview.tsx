@@ -4,14 +4,14 @@ import { parseDate } from "@/app/presentation/utils/format";
 import { forwardRef } from "react";
 import type { Client, ScopeDocument, ScopeTable } from "@/app/presentation/types/clients/types";
 
-function paragraphs(text: string) {
+export function paragraphs(text: string) {
   return text
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
 }
 
-function formatMoney(amount: number, currency: string) {
+export function formatMoney(amount: number, currency: string) {
   try {
     return new Intl.NumberFormat("es", {
       style: "currency",
@@ -60,7 +60,7 @@ function ScopeTables({ tables, accent }: { tables?: ScopeTable[]; accent: string
   );
 }
 
-function formatDate(iso: string) {
+export function formatDate(iso: string) {
   const d = parseDate(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString("es", { day: "2-digit", month: "long", year: "numeric" });

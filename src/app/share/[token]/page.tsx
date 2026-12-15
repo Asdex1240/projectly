@@ -1,8 +1,8 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
-import { QuotationPreview } from "@/app/presentation/pages/clients/quotation/QuotationPreview";
-import { ScopePreview } from "@/app/presentation/pages/clients/scope/ScopePreview";
+import { QuotationShareView } from "@/app/presentation/pages/share/QuotationShareView";
+import { ScopeShareView } from "@/app/presentation/pages/share/ScopeShareView";
 import { mapQuotation, mapScope, mapClient } from "@/lib/api/mappers";
 import type { Client, QuotationDocument, ScopeDocument } from "@/app/presentation/types/clients/types";
 import { PageSkeleton } from "@/app/presentation/pages/shared/PageSkeleton";
@@ -30,7 +30,9 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
   const [data, setData] = useState<ShareData | null | "loading">("loading");
 
   useEffect(() => {
-    fetchShare(token).then(setData);
+    fetchShare(token)
+      .then(setData)
+      .catch(() => setData(null));
   }, [token]);
 
   if (data === "loading") return <PageSkeleton />;
@@ -47,16 +49,8 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
   }
 
   if (data.type === "quotation") {
-    return (
-      <div className="flex justify-center py-8">
-        <QuotationPreview client={data.client} quotation={data.document} />
-      </div>
-    );
+    return <QuotationShareView client={data.client} quotation={data.document} />;
   }
 
-  return (
-    <div className="flex justify-center py-8">
-      <ScopePreview client={data.client} scope={data.document} />
-    </div>
-  );
+  return <ScopeShareView client={data.client} scope={data.document} />;
 }

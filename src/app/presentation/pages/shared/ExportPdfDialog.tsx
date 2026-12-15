@@ -15,9 +15,11 @@ import { ScaledPreview } from "@/app/presentation/pages/shared/ScaledPreview";
 export function ExportPdfDialog({
   children,
   onDownload,
+  label = "Exportar PDF",
 }: {
   children: React.ReactNode;
   onDownload: () => Promise<void>;
+  label?: string;
 }) {
   const [downloading, setDownloading] = useState(false);
 
@@ -31,7 +33,7 @@ export function ExportPdfDialog({
     <Dialog>
       <DialogTrigger render={<Button size="sm" />}>
         <Download />
-        Exportar PDF
+        {label}
       </DialogTrigger>
       <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[890px]">
         <DialogHeader className="border-b px-4 py-3">
