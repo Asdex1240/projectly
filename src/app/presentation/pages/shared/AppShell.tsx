@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, ChevronLeft, ChevronRight, LogOut, Menu, User, Users, X } from "lucide-react";
+import { Briefcase, ChevronLeft, ChevronRight, KeyRound, LogOut, Menu, User, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/clients", label: "Clientes", icon: Users },
   { href: "/profile", label: "Perfil", icon: User },
+  { href: "/api-keys", label: "API keys", icon: KeyRound },
 ];
 
 function SidebarContent({

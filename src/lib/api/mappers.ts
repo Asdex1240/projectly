@@ -1,5 +1,6 @@
 import type { Client, QuotationDocument, ScopeDocument } from '@/app/presentation/types/clients/types'
 import type { CompanyProfile } from '@/app/presentation/types/profile/types'
+import type { ApiKey } from '@/app/presentation/types/api-keys/types'
 
 type Raw = Record<string, unknown>
 
@@ -23,6 +24,17 @@ export function mapProfile(r: Raw): CompanyProfile & { id: number; updatedAt: st
     preparedBy: (r.prepared_by as string) ?? '',
     contact: (r.contact as string) ?? '',
     updatedAt: r.updated_at as string,
+  }
+}
+
+export function mapApiKey(r: Raw): ApiKey {
+  return {
+    id: String(r.id),
+    name: r.name as string,
+    lastFour: r.last_four as string,
+    expiresAt: (r.expires_at as string | null) ?? null,
+    lastUsedAt: (r.last_used_at as string | null) ?? null,
+    createdAt: r.created_at as string,
   }
 }
 
