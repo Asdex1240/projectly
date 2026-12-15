@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from 'zustand'
-import { setTokens, clearTokens, hasToken } from '@/lib/api/client'
+import { setTokens, clearTokens, hasToken, getToken } from '@/lib/api/client'
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'
 
@@ -9,7 +9,7 @@ interface AuthState {
   authenticated: boolean
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
   register: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
-  logout: () => void
+  logout: () => Promise<void>
   hydrate: () => void
 }
 
@@ -44,7 +44,14 @@ export const useAuthStore = create<AuthState>()((set) => ({
     return { ok: true }
   },
 
-  logout: () => {
+  logout: async () => {
+    const token = getToken()
+    if (token) {
+      fetch(`${BASE}/api/v1/auth/session`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {})
+    }
     clearTokens()
     set({ authenticated: false })
   },
