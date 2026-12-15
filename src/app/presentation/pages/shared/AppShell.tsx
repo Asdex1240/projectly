@@ -105,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname.startsWith("/share/")) {
     return <>{children}</>;
   }
 

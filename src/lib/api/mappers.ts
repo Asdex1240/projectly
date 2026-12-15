@@ -40,6 +40,7 @@ export function mapQuotation(r: Raw): QuotationDocument {
     notes: (r.notes as string) ?? '',
     terms: (r.terms as string) ?? '',
     taxRate: (r.tax_rate as number) ?? 0,
+    shareToken: r.share_token ? String(r.share_token) : undefined,
     createdAt: r.created_at as string,
     updatedAt: r.updated_at as string,
   }
@@ -60,6 +61,7 @@ export function mapScope(r: Raw): ScopeDocument {
     accent: (r.accent as string) ?? '',
     quoteTotal: r.quote_total as number | null,
     sections: (r.sections as ScopeDocument['sections']) ?? [],
+    shareToken: r.share_token ? String(r.share_token) : undefined,
     createdAt: r.created_at as string,
     updatedAt: r.updated_at as string,
   }

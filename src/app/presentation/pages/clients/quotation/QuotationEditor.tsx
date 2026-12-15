@@ -4,8 +4,9 @@ import { ExportPdfDialog } from "@/app/presentation/pages/shared/ExportPdfDialog
 import { ScaledPreview } from "@/app/presentation/pages/shared/ScaledPreview";
 import type { RefObject } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -49,6 +50,19 @@ export function QuotationEditor({
         </Button>
         <span className="font-medium">{quotation.number}</span>
         <div className="ml-auto flex items-center gap-2">
+          {quotation.shareToken && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}/share/${quotation.shareToken}`);
+                toast.success("Enlace copiado al portapapeles");
+              }}
+            >
+              <Link2 />
+              Compartir
+            </Button>
+          )}
           <ExportPdfDialog onDownload={onExport}>
             <QuotationPreview client={client} quotation={quotation} />
           </ExportPdfDialog>

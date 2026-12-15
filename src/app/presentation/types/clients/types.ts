@@ -39,6 +39,7 @@ export interface QuotationDocument {
   notes: string;
   terms: string;
   taxRate: number;
+  shareToken?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -128,6 +129,7 @@ export interface ScopeDocument {
   accent: string;
   quoteTotal: number | null;
   sections: ScopeSection[];
+  shareToken?: string;
   createdAt: string;
   updatedAt: string;
 }

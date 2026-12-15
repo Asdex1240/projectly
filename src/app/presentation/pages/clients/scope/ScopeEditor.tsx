@@ -7,6 +7,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   FileText,
+  Link2,
   List,
   ListChecks,
   Plus,
@@ -34,6 +35,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { toast } from "sonner";
 import type { Client, ScopeDocument, ScopeSection } from "@/app/presentation/types/clients/types";
 import { CURRENCY_LABELS } from "@/app/presentation/constants/clients/constants";
 import { ScopeEditorField } from "@/app/presentation/pages/clients/scope/ScopeEditorField";
@@ -77,6 +79,19 @@ export function ScopeEditor({
         </Button>
         <span className="font-medium">{scope.docTitle}</span>
         <div className="ml-auto flex items-center gap-2">
+          {scope.shareToken && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}/share/${scope.shareToken}`);
+                toast.success("Enlace copiado al portapapeles");
+              }}
+            >
+              <Link2 />
+              Compartir
+            </Button>
+          )}
           <ExportPdfDialog onDownload={onExport}>
             <ScopePreview client={client} scope={scope} />
           </ExportPdfDialog>
